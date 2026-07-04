@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+  <title>nana — paramedic</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,600;1,400&family=IBM+Plex+Mono:wght@400;500&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* designed for a phone screen at an accident scene.
+       big text. high contrast. fast to fill.
+       works with one thumb.                          */
+
+    :root {
+      --bg:     #0f0f0f;
+      --surf:   #1a1a1a;
+      --surf2:  #242424;
+      --border: rgba(255,255,255,0.1);
+      --text:   #f0ece4;
+      --muted:  #888;
+      --red:    #e05555;
+      --amber:  #e09030;
+      --green:  #5aaa5a;
+      --terra:  #e07b54;
+    }
+
+    * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 40px;
+    }
+
+    /* top bar */
+    .topbar {
+      background: var(--red);
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .topbar-logo {
+      font-family: 'Lora', serif;
+      font-style: italic;
+      font-size: 20px;
+      color: white;
+      font-weight: 600;
+    }
+    .topbar-tag {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: rgba(255,255,255,0.8);
+      text-transform: uppercase;
+    }
+
+    /* scene banner */
+    .scene-banner {
+      background: var(--surf);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 18px;
+    }
+    .scene-title {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .scene-sub {
+      font-size: 14px;
+      color: var(--text);
+      opacity: 0.8;
+      line-height: 1.4;
+    }
+
+    /* form */
+    .amb-form {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .section {
+      background: var(--surf);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .section-head {
+      background: var(--surf2);
+      padding: 10px 16px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .section-body {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+
+    label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    input, select, textarea {
+      background: var(--surf2);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 12px 14px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 16px;   /* big — paramedic has gloves on */
+      font-weight: 600;
+      outline: none;
+      width: 100%;
+      transition: border-color .2s;
+      -webkit-appearance: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--terra);
+    }
+    input::placeholder, textarea::placeholder { color: #555; font-weight: 400; }
+    select option { background: #1a1a1a; }
+
+    /* vitals — bigger inputs, color-coded */
+    .vital-input {
+      text-align: center;
+      font-size: 20px;
+      font-family: 'IBM Plex Mono', monospace;
+    }
+    .vital-label {
+      text-align: center;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 1px;
+      margin-bottom: 5px;
+    }
+
+    /* live score preview */
+    .score-preview {
+      background: var(--surf);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .sp-score {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 42px;
+      font-weight: 500;
+      line-height: 1;
+      min-width: 64px;
+    }
+    .sp-right { flex: 1; }
+    .sp-level {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .sp-bar { height: 8px; background: var(--surf2); border-radius: 4px; overflow: hidden; }
+    .sp-fill { height: 100%; border-radius: 4px; transition: width .3s, background .3s; }
+    .sp-survival { font-size: 12px; color: var(--muted); margin-top: 7px; }
+    .sp-survival strong { color: var(--text); }
+
+    /* submit */
+    .submit-section { padding: 0 16px; }
+    .submit-btn {
+      width: 100%;
+      background: var(--red);
+      color: white;
+      border: none;
+      border-radius: 14px;
+      padding: 18px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+      letter-spacing: 0.5px;
+      box-shadow: 0 6px 24px rgba(224,85,85,0.4);
+      transition: all .2s;
+    }
+    .submit-btn:active { transform: scale(0.98); }
+    .submit-sub {
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 8px;
+      padding: 0 16px;
+    }
+
+    /* demo fill */
+    .demo-bar {
+      padding: 10px 16px;
+      display: flex;
+      gap: 8px;
+    }
+    .demo-fill {
+      flex: 1;
+      background: var(--surf2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      text-align: center;
+      transition: all .15s;
+    }
+    .demo-fill:hover { color: var(--text); border-color: #555; }
+    .demo-fill.crit { color: var(--red); border-color: rgba(224,85,85,0.3); }
+
+    /* back link */
+    .back-link {
+      display: block;
+      text-align: center;
+      padding: 14px;
+      font-size: 13px;
+      color: var(--muted);
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="topbar-logo">nana</div>
+    <div class="topbar-tag">🚑 paramedic dispatch</div>
+  </div>
+
+  <div class="scene-banner">
+    <div class="scene-title">at the scene</div>
+    <div class="scene-sub">
+      enter patient vitals now. nana will find the best hospital
+      and have everything ready before you arrive.
+    </div>
+  </div>
+
+  <!-- live score -->
+  <div style="padding:14px 16px 0">
+    <div class="score-preview">
+      <div class="sp-score" id="sp-score">—</div>
+      <div class="sp-right">
+        <div class="sp-level" id="sp-level">fill in vitals below</div>
+        <div class="sp-bar"><div class="sp-fill" id="sp-fill" style="width:0%"></div></div>
+        <div class="sp-survival" id="sp-survival"></div>
+      </div>
+    </div>
+  </div>
+
+  <form action="/ambulance/dispatch" method="post" class="amb-form">
+
+    <!-- Unit info -->
+    <div class="section">
+      <div class="section-head">unit & crew</div>
+      <div class="section-body">
+        <div class="row2">
+          <div class="field">
+            <label>Ambulance Unit</label>
+            <input type="text" name="unit" placeholder="AMB-01" required/>
+          </div>
+          <div class="field">
+            <label>Paramedic Name</label>
+            <input type="text" name="paramedic" placeholder="Your name"/>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Patient info -->
+    <div class="section">
+      <div class="section-head">patient</div>
+      <div class="section-body">
+        <div class="field">
+          <label>Name (if known)</label>
+          <input type="text" name="patient_name" placeholder="Unknown if not available"/>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label>Age (approx)</label>
+            <input type="number" name="age" placeholder="~35" required id="p-age"/>
+          </div>
+          <div class="field">
+            <label>Gender</label>
+            <select name="gender">
+              <option value="Unknown">Unknown</option>
+              <option value="M">Male</option>
+              <option value="F">Female</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>What happened</label>
+          <textarea name="complaint" rows="2"
+            placeholder="road accident, head trauma... chest pain... fall from height..."
+            id="p-complaint"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- Vitals — big inputs -->
+    <div class="section">
+      <div class="section-head">vitals at scene</div>
+      <div class="section-body">
+        <div class="row3">
+          <div class="field">
+            <div class="vital-label">HR bpm</div>
+            <input class="vital-input" type="number" name="hr" placeholder="—" id="p-hr"/>
+          </div>
+          <div class="field">
+            <div class="vital-label">SpO2 %</div>
+            <input class="vital-input" type="number" name="spo2" placeholder="—" id="p-spo2"/>
+          </div>
+          <div class="field">
+            <div class="vital-label">BP sys</div>
+            <input class="vital-input" type="number" name="bp" placeholder="—" id="p-bp"/>
+          </div>
+        </div>
+        <div class="row3">
+          <div class="field">
+            <div class="vital-label">RR /min</div>
+            <input class="vital-input" type="number" name="rr" placeholder="—" id="p-rr"/>
+          </div>
+          <div class="field">
+            <div class="vital-label">Temp °C</div>
+            <input class="vital-input" type="number" name="temp" placeholder="—"
+              step="0.1" id="p-temp"/>
+          </div>
+          <div class="field">
+            <div class="vital-label">GCS 3-15</div>
+            <input class="vital-input" type="number" name="gcs" placeholder="—"
+              min="3" max="15" id="p-gcs"/>
+          </div>
+        </div>
+        <div class="field">
+          <label>Pain Score (0–10)</label>
+          <input type="range" name="pain" min="0" max="10" value="5" id="p-pain"
+            style="width:100%;accent-color:var(--terra);height:6px;margin-top:6px"/>
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px">
+            <span>0 — no pain</span>
+            <span id="pain-val" style="color:var(--text);font-weight:700">5</span>
+            <span>10 — worst</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scene location -->
+    <div class="section">
+      <div class="section-head">scene location (for hospital matching)</div>
+      <div class="section-body">
+        <div class="row2">
+          <div class="field">
+            <label>Latitude</label>
+            <input type="number" name="scene_lat" step="0.0001"
+              value="12.9750" id="p-lat"/>
+          </div>
+          <div class="field">
+            <label>Longitude</label>
+            <input type="number" name="scene_lng" step="0.0001"
+              value="77.6100" id="p-lng"/>
+          </div>
+        </div>
+        <button type="button" onclick="getLocation()" style="
+          background:var(--surf2);border:1px solid var(--border);
+          border-radius:9px;padding:10px;color:var(--muted);
+          font-size:13px;font-family:'Nunito',sans-serif;
+          cursor:pointer;width:100%;font-weight:700;">
+          📍 use my current location
+        </button>
+      </div>
+    </div>
+
+    <!-- demo fills -->
+    <div class="demo-bar">
+      <div class="demo-fill" onclick="fillDemo('minor')">minor accident</div>
+      <div class="demo-fill crit" onclick="fillDemo('critical')">critical trauma</div>
+    </div>
+
+    <!-- SUBMIT -->
+    <div class="submit-section">
+      <button type="submit" class="submit-btn">
+        🚑 FIND BEST HOSPITAL & DISPATCH
+      </button>
+    </div>
+    <div class="submit-sub">
+      nana will instantly alert the hospital and pre-assign a bed and doctor.
+    </div>
+
+  </form>
+
+  <a href="/dashboard" class="back-link">← back to ER dashboard</a>
+
+  <script>
+    // pain slider display
+    document.getElementById('p-pain').addEventListener('input', function() {
+      document.getElementById('pain-val').textContent = this.value;
+      updateScore();
+    });
+
+    // GPS location
+    function getLocation() {
+      if (!navigator.geolocation) return alert("GPS not available");
+      navigator.geolocation.getCurrentPosition(pos => {
+        document.getElementById('p-lat').value = pos.coords.latitude.toFixed(4);
+        document.getElementById('p-lng').value = pos.coords.longitude.toFixed(4);
+      }, () => alert("Could not get location. Enter manually."));
+    }
+
+    // live score preview
+    function updateScore() {
+      const age  = +document.getElementById('p-age')?.value  || 30;
+      const hr   = +document.getElementById('p-hr')?.value   || 80;
+      const spo2 = +document.getElementById('p-spo2')?.value || 98;
+      const bp   = +document.getElementById('p-bp')?.value   || 120;
+      const rr   = +document.getElementById('p-rr')?.value   || 16;
+      const gcs  = +document.getElementById('p-gcs')?.value  || 15;
+      const pain = +document.getElementById('p-pain')?.value || 0;
+
+      let s = 0;
+      if (age >= 75) s += 18; else if (age >= 60) s += 10;
+      const si = hr / Math.max(bp, 1);
+      if (si > 1.0) s += 35; else if (hr > 130) s += 25; else if (hr > 110) s += 15; else if (hr > 100) s += 8;
+      if (spo2 < 85) s += 40; else if (spo2 < 90) s += 28; else if (spo2 < 94) s += 12;
+      if (bp < 90) s += 25;
+      if (rr > 30 || rr < 8) s += 18; else if (rr > 24) s += 9;
+      if (gcs <= 8) s += 35; else if (gcs <= 12) s += 18; else if (gcs < 15) s += 7;
+      if (pain >= 9) s += 18; else if (pain >= 7) s += 10;
+      s = Math.min(s, 100);
+
+      const col  = s >= 80 ? '#e05555' : s >= 58 ? '#e09030' : s >= 35 ? '#c9a227' : '#5aaa5a';
+      const lvl  = s >= 80 ? 'CRITICAL — immediate' : s >= 58 ? 'URGENT — < 15 min'
+                           : s >= 35 ? 'MODERATE — < 45 min' : 'STABLE — < 2 hrs';
+      const loss = s >= 80 ? 2.2 : s >= 58 ? 0.9 : 0.3;
+      const surv = Math.min(89, 100 - s * 0.3).toFixed(0);
+      const sv10 = Math.max(5, surv - loss * 10).toFixed(0);
+
+      document.getElementById('sp-score').textContent  = s;
+      document.getElementById('sp-score').style.color  = col;
+      document.getElementById('sp-level').textContent  = lvl;
+      document.getElementById('sp-level').style.color  = col;
+      document.getElementById('sp-fill').style.width    = s + '%';
+      document.getElementById('sp-fill').style.background = col;
+      document.getElementById('sp-survival').innerHTML  =
+        s > 30 ? `survival: <strong>${surv}% now</strong> → <strong>${sv10}% in 10 min</strong>` : '';
+    }
+
+    document.querySelectorAll('input[type=number], select, textarea')
+      .forEach(el => el.addEventListener('input', updateScore));
+
+    // demo fills
+    function fillDemo(type) {
+      const s = (id, v) => { const el = document.getElementById(id); if(el) el.value = v; };
+      const sn = (n, v) => { const el = document.querySelector(`[name="${n}"]`); if(el) el.value = v; };
+      if (type === 'minor') {
+        sn('unit','AMB-02'); sn('paramedic','Priya Sharma');
+        sn('patient_name','Unknown'); sn('age',28); sn('gender','M');
+        sn('complaint','minor road accident, conscious, leg pain');
+        s('p-hr',90); s('p-spo2',97); s('p-bp',115); s('p-rr',18); s('p-temp',37.1); s('p-gcs',15);
+        sn('pain',4); document.getElementById('pain-val').textContent='4';
+      } else {
+        sn('unit','AMB-07'); sn('paramedic','Karthik Nair');
+        sn('patient_name','Unknown Male'); sn('age',42); sn('gender','M');
+        sn('complaint','high speed road accident, head trauma, unconscious, heavy bleeding');
+        s('p-hr',132); s('p-spo2',86); s('p-bp',78); s('p-rr',30); s('p-temp',36.2); s('p-gcs',7);
+        sn('pain',9); document.getElementById('pain-val').textContent='9';
+      }
+      updateScore();
+    }
+  </script>
+</body>
+</html>

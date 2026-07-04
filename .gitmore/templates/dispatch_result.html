@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>nana — dispatched</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,600;1,400&family=IBM+Plex+Mono:wght@400;500&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#0f0f0f;--surf:#1a1a1a;--surf2:#242424;
+      --border:rgba(255,255,255,0.1);--text:#f0ece4;--muted:#888;
+      --red:#e05555;--green:#5aaa5a;--amber:#e09030;--terra:#e07b54;
+    }
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:40px}
+
+    /* big green confirmation */
+    .confirm-banner {
+      background: linear-gradient(135deg, #1a2e1a, #1a1a1a);
+      border-bottom: 2px solid var(--green);
+      padding: 22px 18px;
+      text-align: center;
+    }
+    .confirm-icon { font-size: 48px; margin-bottom: 8px; }
+    .confirm-title {
+      font-family: 'Lora', serif;
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--green);
+      margin-bottom: 4px;
+    }
+    .confirm-sub { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+    .wrap { padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+
+    /* ETA card — the most important info */
+    .eta-card {
+      background: var(--red);
+      border-radius: 16px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 6px 30px rgba(224,85,85,0.35);
+    }
+    .eta-label {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: rgba(255,255,255,0.7);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .eta-num {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 64px;
+      font-weight: 500;
+      color: white;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+    .eta-unit { font-size: 14px; color: rgba(255,255,255,0.8); margin-bottom: 14px; }
+    .eta-hosp {
+      font-size: 16px;
+      font-weight: 800;
+      color: white;
+    }
+    .eta-dist { font-size: 12px; color: rgba(255,255,255,0.7); margin-top: 3px; }
+
+    /* pre-assignment card */
+    .preassign-card {
+      background: #1a2e1a;
+      border: 1px solid rgba(90,170,90,0.3);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .pa-title {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: var(--green);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .pa-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      font-size: 14px;
+    }
+    .pa-row:last-child { border-bottom: none; }
+    .pa-icon { font-size: 20px; width: 28px; text-align: center; }
+    .pa-label { color: var(--muted); font-size: 12px; margin-bottom: 2px; }
+    .pa-value { font-weight: 700; color: var(--text); }
+
+    /* patient summary */
+    .patient-card {
+      background: var(--surf);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .pc-head {
+      background: var(--surf2);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .pc-title {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .severity-badge {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 1px;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-weight: 500;
+      text-transform: uppercase;
+    }
+    .pc-body { padding: 14px 16px; }
+    .pc-name {
+      font-family: 'Lora', serif;
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .pc-complaint { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+
+    .vitals-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .vchip {
+      background: var(--surf2);
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+    }
+    .vval { font-family: 'IBM Plex Mono', monospace; font-size: 16px; font-weight: 500; line-height:1; }
+    .vlbl { font-size: 9px; color: var(--muted); margin-top: 3px; letter-spacing: 1px; }
+    .vchip.bad  .vval { color: var(--red); }
+    .vchip.warn .vval { color: var(--amber); }
+    .vchip.ok   .vval { color: var(--green); }
+
+    .flags-row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+    .flag { font-size: 10px; padding: 2px 8px; border-radius: 4px;
+            background: rgba(224,85,85,0.12); color: var(--red);
+            font-family: 'IBM Plex Mono', monospace; border: 1px solid rgba(224,85,85,0.2); }
+
+    /* survival */
+    .surv-row {
+      background: var(--surf2);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .surv-title {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 2px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .surv-bars { display: flex; flex-direction: column; gap: 5px; }
+    .sbar { display: flex; align-items: center; gap: 8px; }
+    .sbar-lbl { font-size: 10px; color: var(--muted); width: 50px; font-family: 'IBM Plex Mono', monospace; }
+    .sbar-track { flex:1; height:5px; background:#333; border-radius:3px; overflow:hidden; }
+    .sbar-fill { height:100%; border-radius:3px; }
+    .sbar-pct { font-family: 'IBM Plex Mono', monospace; font-size: 11px; width: 36px; text-align:right; }
+
+    /* hospital list */
+    .hospital-list { display: flex; flex-direction: column; gap: 8px; }
+    .hosp-item {
+      background: var(--surf);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .hosp-item.best { border-color: var(--green); background: #1a2e1a; }
+    .hosp-rank {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 18px;
+      font-weight: 500;
+      min-width: 24px;
+      color: var(--muted);
+    }
+    .hosp-item.best .hosp-rank { color: var(--green); }
+    .hosp-info { flex: 1; }
+    .hosp-name { font-size: 14px; font-weight: 700; margin-bottom: 3px; }
+    .hosp-meta { font-size: 11px; color: var(--muted); }
+    .hosp-spec {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-family: 'IBM Plex Mono', monospace;
+    }
+    .hosp-spec.match { background: rgba(90,170,90,0.12); color: var(--green); }
+    .hosp-spec.no    { background: var(--surf2); color: var(--muted); }
+    .hosp-eta {
+      text-align: right;
+      font-family: 'IBM Plex Mono', monospace;
+    }
+    .eta-big { font-size: 20px; color: var(--text); }
+    .eta-small { font-size: 10px; color: var(--muted); }
+
+    /* section title */
+    .stitle {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: var(--muted);
+      text-transform: uppercase;
+      padding: 4px 0;
+    }
+
+    /* action buttons */
+    .actions { display: flex; flex-direction: column; gap: 10px; }
+    .btn-arrived {
+      background: var(--green);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 16px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      text-decoration: none;
+      display: block;
+      text-align: center;
+      box-shadow: 0 4px 20px rgba(90,170,90,0.3);
+    }
+    .btn-back {
+      display: block;
+      text-align: center;
+      padding: 12px;
+      background: var(--surf);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="confirm-banner">
+    <div class="confirm-icon">✅</div>
+    <div class="confirm-title">Hospital Alerted</div>
+    <div class="confirm-sub">
+      {{ amb.hospital.short }} has been notified.<br>
+      Bed and doctor are being prepared right now.
+    </div>
+  </div>
+
+  <div class="wrap">
+
+    <!-- ETA -->
+    <div class="eta-card">
+      <div class="eta-label">estimated time to hospital</div>
+      <div class="eta-num">{{ amb.eta_mins }}</div>
+      <div class="eta-unit">minutes</div>
+      <div class="eta-hosp">{{ amb.hospital.name }}</div>
+      <div class="eta-dist">{{ amb.hospital.distance_km }} km away</div>
+    </div>
+
+    <!-- Pre-assignment -->
+    <div class="preassign-card">
+      <div class="pa-title">⚡ pre-assigned & ready on arrival</div>
+      <div class="pa-row">
+        <div class="pa-icon">🛏</div>
+        <div>
+          <div class="pa-label">bed</div>
+          <div class="pa-value">{{ amb.pre_assigned_bed or 'being arranged' }}</div>
+        </div>
+      </div>
+      <div class="pa-row">
+        <div class="pa-icon">👨‍⚕️</div>
+        <div>
+          <div class="pa-label">doctor</div>
+          <div class="pa-value">{{ amb.pre_assigned_doc }}</div>
+        </div>
+      </div>
+      <div class="pa-row">
+        <div class="pa-icon">🏥</div>
+        <div>
+          <div class="pa-label">specialty matched</div>
+          <div class="pa-value">{{ amb.hospital.needed_specialty }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Patient summary -->
+    <div class="patient-card">
+      <div class="pc-head">
+        <span class="pc-title">patient</span>
+        <span class="severity-badge" style="background:{{ amb.color }}22;color:{{ amb.color }};border:1px solid {{ amb.color }}44">
+          {{ amb.level.upper() }} — {{ amb.score }}
+        </span>
+      </div>
+      <div class="pc-body">
+        <div class="pc-name">{{ amb.patient_name }}, {{ amb.age }}y {{ amb.gender }}</div>
+        <div class="pc-complaint">{{ amb.complaint }}</div>
+
+        <div class="vitals-grid">
+          <div class="vchip {{ 'bad' if amb.hr > 130 else 'warn' if amb.hr > 110 else 'ok' }}">
+            <div class="vval">{{ amb.hr }}</div><div class="vlbl">HR</div>
+          </div>
+          <div class="vchip {{ 'bad' if amb.spo2 < 88 else 'warn' if amb.spo2 < 94 else 'ok' }}">
+            <div class="vval">{{ amb.spo2 }}%</div><div class="vlbl">SpO2</div>
+          </div>
+          <div class="vchip {{ 'bad' if amb.bp < 90 else 'warn' if amb.bp < 100 else 'ok' }}">
+            <div class="vval">{{ amb.bp }}</div><div class="vlbl">BP</div>
+          </div>
+          <div class="vchip {{ 'bad' if amb.rr > 30 else 'warn' if amb.rr > 24 else 'ok' }}">
+            <div class="vval">{{ amb.rr }}</div><div class="vlbl">RR</div>
+          </div>
+          <div class="vchip {{ 'bad' if amb.gcs <= 8 else 'warn' if amb.gcs <= 12 else 'ok' }}">
+            <div class="vval">{{ amb.gcs }}</div><div class="vlbl">GCS</div>
+          </div>
+          <div class="vchip ok">
+            <div class="vval">{{ amb.temp }}°</div><div class="vlbl">TEMP</div>
+          </div>
+        </div>
+
+        {% if amb.flags %}
+        <div class="flags-row">
+          {% for f in amb.flags %}<span class="flag">{{ f }}</span>{% endfor %}
+        </div>
+        {% endif %}
+
+        {% if amb.survival %}
+        <div class="surv-row">
+          <div class="surv-title">survival if treated</div>
+          <div class="surv-bars">
+            <div class="sbar">
+              <span class="sbar-lbl">now</span>
+              <div class="sbar-track"><div class="sbar-fill" style="width:{{ amb.survival.now }}%;background:#5aaa5a"></div></div>
+              <span class="sbar-pct" style="color:#5aaa5a">{{ amb.survival.now }}%</span>
+            </div>
+            <div class="sbar">
+              <span class="sbar-lbl">+10min</span>
+              <div class="sbar-track"><div class="sbar-fill" style="width:{{ amb.survival['10min'] }}%;background:#c9a227"></div></div>
+              <span class="sbar-pct" style="color:#c9a227">{{ amb.survival['10min'] }}%</span>
+            </div>
+            <div class="sbar">
+              <span class="sbar-lbl">+30min</span>
+              <div class="sbar-track"><div class="sbar-fill" style="width:{{ amb.survival['30min'] }}%;background:#e07030"></div></div>
+              <span class="sbar-pct" style="color:#e07030">{{ amb.survival['30min'] }}%</span>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Hospital rankings -->
+    <div class="stitle">all nearby hospitals — ranked for this patient</div>
+    <div class="hospital-list">
+      {% for h in ranked %}
+      <div class="hosp-item {{ 'best' if loop.first else '' }}">
+        <div class="hosp-rank">{{ loop.index }}</div>
+        <div class="hosp-info">
+          <div class="hosp-name">{{ h.short }}</div>
+          <div class="hosp-meta">{{ h.distance_km }} km · {{ h.free_beds }} beds free</div>
+          <span class="hosp-spec {{ 'match' if h.has_specialty else 'no' }}">
+            {{ h.needed_specialty }} {{ '✓' if h.has_specialty else '✗' }}
+          </span>
+        </div>
+        <div class="hosp-eta">
+          <div class="eta-big">{{ h.eta_mins }}m</div>
+          <div class="eta-small">score {{ h.match_score }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Actions -->
+    <div class="actions">
+      <a href="/ambulance/arrived/{{ amb.id }}" class="btn-arrived">
+        🏥 WE HAVE ARRIVED — HAND OVER PATIENT
+      </a>
+      <a href="/ambulance" class="btn-back">← dispatch another ambulance</a>
+      <a href="/dashboard" class="btn-back">view ER dashboard</a>
+    </div>
+
+  </div>
+
+  <!-- auto countdown display -->
+  <script>
+    let eta = {{ amb.eta_mins }};
+    const etaEl = document.querySelector('.eta-num');
+    if (eta > 0) {
+      const t = setInterval(() => {
+        eta = Math.max(0, eta - 1);
+        etaEl.textContent = eta;
+        if (eta === 0) {
+          etaEl.textContent = '0';
+          etaEl.style.color = 'rgba(255,255,255,0.5)';
+          clearInterval(t);
+        }
+      }, 60000);
+    }
+  </script>
+</body>
+</html>

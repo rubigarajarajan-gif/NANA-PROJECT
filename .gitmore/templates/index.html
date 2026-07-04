@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>nana — emergency companion</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="home-body">
+
+  <div class="home-wrap">
+
+    <!-- top nav — tiny, unobtrusive -->
+    <nav class="top-nav">
+      <span class="nav-logo">nana</span>
+      <a href="/dashboard" class="nav-link">open dashboard →</a>
+    </nav>
+
+    <!-- hero -->
+    <section class="hero">
+      <div class="hero-tag">smart medic · emergency queue</div>
+
+      <h1 class="hero-title">
+        built this after my<br>
+        <em>grandmother waited<br>4 hours</em> and nobody<br>
+        came to tell us anything.
+      </h1>
+
+      <p class="hero-sub">
+        nana watches your ER — tracks patients by real severity,
+        predicts wait times, monitors beds, and reminds nurses
+        before a medication is overdue. it's not a hospital system.
+        it's just something that should exist.
+      </p>
+
+      <div class="hero-actions">
+        <a href="/dashboard" class="btn-main">go to dashboard</a>
+        <a href="#register" class="btn-ghost">register a patient ↓</a>
+      </div>
+    </section>
+
+    <!-- the four things it does -->
+    <section class="features">
+      <div class="feat-card">
+        <div class="feat-icon">🩺</div>
+        <div class="feat-name">real triage</div>
+        <p class="feat-desc">
+          not just "red yellow green." checks shock index, oxygen trend,
+          sepsis patterns. scores 0–100 based on actual ESI research.
+        </p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon">🛏</div>
+        <div class="feat-name">bed tracker</div>
+        <p class="feat-desc">
+          live map of every ward. free, occupied, being cleaned.
+          auto-assigns the right bed when a patient is moved to care.
+        </p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon">💊</div>
+        <div class="feat-name">med reminders</div>
+        <p class="feat-desc">
+          set medicine schedules per patient. nana alerts nurses
+          15 minutes before a dose is due. missed doses get flagged.
+        </p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon">⏱</div>
+        <div class="feat-name">wait predictor</div>
+        <p class="feat-desc">
+          type in your symptoms, nana tells you roughly how long
+          you'll wait based on current ER load. not perfect. honest.
+        </p>
+      </div>
+    </section>
+
+    <!-- wait time predictor widget -->
+    <section class="predictor-section" id="predict">
+      <div class="section-label">wait time predictor</div>
+      <h2 class="section-title">how long will I wait?</h2>
+      <p class="section-sub">fill in how you're feeling right now.</p>
+
+      <div class="predictor-card">
+        <div class="pred-grid">
+          <div class="pred-field">
+            <label>age</label>
+            <input type="number" id="p-age" placeholder="35" value="35"/>
+          </div>
+          <div class="pred-field">
+            <label>heart rate <span class="unit">bpm</span></label>
+            <input type="number" id="p-hr" placeholder="80" value="80"/>
+          </div>
+          <div class="pred-field">
+            <label>oxygen level <span class="unit">%</span></label>
+            <input type="number" id="p-spo2" placeholder="98" value="98"/>
+          </div>
+          <div class="pred-field">
+            <label>pain <span class="unit">0–10</span></label>
+            <input type="number" id="p-pain" placeholder="3" value="3"/>
+          </div>
+        </div>
+
+        <button class="pred-btn" onclick="predictWait()">check my wait time</button>
+
+        <div class="pred-result" id="pred-result" style="display:none">
+          <div class="pred-wait" id="pred-wait">—</div>
+          <div class="pred-level" id="pred-level"></div>
+          <div class="pred-msg" id="pred-msg"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- register patient form -->
+    <section class="register-section" id="register">
+      <div class="section-label">patient registration</div>
+      <h2 class="section-title">add a patient to the queue</h2>
+
+      <form action="/register" method="post" class="reg-form">
+
+        <div class="form-row-2">
+          <div class="field">
+            <label>patient name</label>
+            <input type="text" name="name" placeholder="full name" required/>
+          </div>
+          <div class="field">
+            <label>chief complaint</label>
+            <input type="text" name="complaint" placeholder="why are they here?"/>
+          </div>
+        </div>
+
+        <div class="form-row-4">
+          <div class="field">
+            <label>age</label>
+            <input type="number" name="age" placeholder="age" required/>
+          </div>
+          <div class="field">
+            <label>heart rate</label>
+            <input type="number" name="hr" placeholder="bpm" value="80"/>
+          </div>
+          <div class="field">
+            <label>oxygen %</label>
+            <input type="number" name="spo2" placeholder="SpO2" value="98"/>
+          </div>
+          <div class="field">
+            <label>pain (0–10)</label>
+            <input type="number" name="pain" placeholder="0" value="0"/>
+          </div>
+        </div>
+
+        <details class="more-vitals">
+          <summary>more vitals <span class="unit">(makes the score more accurate)</span></summary>
+          <div class="form-row-4" style="margin-top:14px;">
+            <div class="field">
+              <label>blood pressure</label>
+              <input type="number" name="bp" placeholder="systolic" value="120"/>
+            </div>
+            <div class="field">
+              <label>resp. rate</label>
+              <input type="number" name="rr" placeholder="/min" value="16"/>
+            </div>
+            <div class="field">
+              <label>temperature °C</label>
+              <input type="number" name="temp" step="0.1" placeholder="37.0" value="37.0"/>
+            </div>
+            <div class="field">
+              <label>GCS (3–15)</label>
+              <input type="number" name="gcs" placeholder="15" value="15"/>
+            </div>
+          </div>
+        </details>
+
+        <!-- live score preview -->
+        <div class="live-preview">
+          <span class="lp-label">severity preview</span>
+          <div class="lp-bar"><div class="lp-fill" id="lp-fill"></div></div>
+          <span class="lp-score" id="lp-score">—</span>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-main">add to queue</button>
+
+          <div class="demo-fills">
+            <span class="demo-label">try demo:</span>
+            <button type="button" class="demo-btn" onclick="fillDemo('normal')">normal patient</button>
+            <button type="button" class="demo-btn red" onclick="fillDemo('critical')">critical patient</button>
+          </div>
+        </div>
+
+      </form>
+    </section>
+
+    <!-- footer — personal -->
+    <footer class="home-footer">
+      <p>
+        made with frustration and love. named after my grandmother.
+        <br>
+        <span class="footer-muted">
+          open source · flask · pure js · no npm, no webpack, no nonsense
+        </span>
+      </p>
+    </footer>
+
+  </div><!-- /home-wrap -->
+
+  <script>
+    // live severity preview while typing
+    function calcPreview() {
+      const age  = +document.querySelector('[name="age"]')?.value  || 30;
+      const hr   = +document.querySelector('[name="hr"]')?.value   || 80;
+      const spo2 = +document.querySelector('[name="spo2"]')?.value || 98;
+      const pain = +document.querySelector('[name="pain"]')?.value || 0;
+      const bp   = +document.querySelector('[name="bp"]')?.value   || 120;
+
+      let s = 0;
+      if (age >= 75) s += 18; else if (age >= 60) s += 10;
+      const si = hr / Math.max(bp, 1);
+      if (si > 1.0) s += 35; else if (hr > 130) s += 25; else if (hr > 110) s += 15; else if (hr > 100) s += 8;
+      if (spo2 < 85) s += 40; else if (spo2 < 90) s += 28; else if (spo2 < 94) s += 12;
+      if (pain >= 9) s += 18; else if (pain >= 7) s += 10; else if (pain >= 5) s += 4;
+      s = Math.min(s, 100);
+
+      const fill  = document.getElementById('lp-fill');
+      const label = document.getElementById('lp-score');
+      if (!fill) return;
+
+      const col  = s >= 80 ? '#e55' : s >= 58 ? '#e87722' : s >= 35 ? '#c9a227' : '#4a9';
+      const lvl  = s >= 80 ? 'critical' : s >= 58 ? 'urgent' : s >= 35 ? 'moderate' : 'stable';
+      fill.style.width      = s + '%';
+      fill.style.background = col;
+      label.textContent     = `${s} — ${lvl}`;
+      label.style.color     = col;
+    }
+
+    document.querySelectorAll('.reg-form input').forEach(el =>
+      el.addEventListener('input', calcPreview));
+
+    // demo fills
+    function fillDemo(type) {
+      const set = (n, v) => {
+        const el = document.querySelector(`[name="${n}"]`);
+        if (el) el.value = v;
+      };
+      if (type === 'normal') {
+        set('name','Alex Morgan'); set('age',32); set('complaint','mild headache');
+        set('hr',78); set('spo2',99); set('pain',2); set('bp',118); set('rr',15); set('gcs',15);
+      } else {
+        set('name','Emergency'); set('age',71); set('complaint','chest pain, can\'t breathe');
+        set('hr',138); set('spo2',83); set('pain',9); set('bp',86); set('rr',29); set('gcs',13);
+      }
+      calcPreview();
+    }
+
+    // wait predictor
+    async function predictWait() {
+      const age  = document.getElementById('p-age').value  || 35;
+      const hr   = document.getElementById('p-hr').value   || 80;
+      const spo2 = document.getElementById('p-spo2').value || 98;
+      const pain = document.getElementById('p-pain').value || 0;
+
+      const res  = await fetch(`/api/predict_wait?age=${age}&hr=${hr}&spo2=${spo2}&pain=${pain}&bp=120`);
+      const data = await res.json();
+
+      document.getElementById('pred-result').style.display = 'block';
+      document.getElementById('pred-wait').textContent     = `~${data.wait_mins} min`;
+      document.getElementById('pred-level').textContent    = data.level;
+      document.getElementById('pred-level').className      = 'pred-level lvl-' + data.level;
+      document.getElementById('pred-msg').textContent      = data.message;
+    }
+
+    calcPreview();
+  </script>
+</body>
+</html>

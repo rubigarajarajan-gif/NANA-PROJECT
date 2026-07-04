@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>nana — dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="dash-body">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sb-top">
+      <a href="/" class="sb-logo">nana</a>
+      <div class="sb-tagline">emergency companion</div>
+    </div>
+
+    <!-- live stats -->
+    <div class="sb-stats">
+      <div class="sb-stat critical">
+        <div class="ss-num" id="sb-critical">—</div>
+        <div class="ss-lbl">critical</div>
+      </div>
+      <div class="sb-stat">
+        <div class="ss-num" id="sb-waiting">—</div>
+        <div class="ss-lbl">waiting</div>
+      </div>
+      <div class="sb-stat ok">
+        <div class="ss-num" id="sb-incare">—</div>
+        <div class="ss-lbl">in care</div>
+      </div>
+      <div class="sb-stat" style="border-color:rgba(224,85,85,0.3)">
+        <div class="ss-num" id="sb-incoming" style="color:#e05555">{{ incoming|length }}</div>
+        <div class="ss-lbl">🚑 incoming</div>
+      </div>
+    </div>
+
+    <!-- bed summary -->
+    <div class="sb-section">
+      <div class="sb-sec-title">beds</div>
+      <div class="bed-mini">
+        <div class="bm-row">
+          <span class="bm-dot free"></span>
+          <span id="bed-free">{{ bed_stats.free }}</span> free
+        </div>
+        <div class="bm-row">
+          <span class="bm-dot occ"></span>
+          <span id="bed-occ">{{ bed_stats.occupied }}</span> occupied
+        </div>
+        <div class="bm-row">
+          <span class="bm-dot cln"></span>
+          <span id="bed-cln">{{ bed_stats.cleaning }}</span> cleaning
+        </div>
+      </div>
+    </div>
+
+    <!-- med alerts -->
+    <div class="sb-section">
+      <div class="sb-sec-title">medication alerts</div>
+      <div id="med-alert-list">
+        {% if med_alerts %}
+          {% for m in med_alerts %}
+          <div class="med-alert-item">{{ m }}</div>
+          {% endfor %}
+        {% else %}
+          <div class="med-ok">✓ all meds on schedule</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- clock -->
+    <div class="sb-time" id="sb-clock">--:--:--</div>
+
+    <a href="/ambulance" class="sb-addlink" style="background:#cc3333;margin-bottom:6px">🚑 dispatch ambulance</a>
+    <a href="/" class="sb-addlink">＋ register patient</a>
+  </aside>
+
+  <!-- AMBULANCE BANNERS -->
+  <div class="amb-banners-col">
+    {% for amb in incoming %}
+    <div class="amb-banner">
+      <div class="ab-pulse">🚑</div>
+      <div class="ab-body">
+        <div class="ab-top">
+          <span class="ab-unit">{{ amb.unit }}</span>
+          <span class="ab-lvl" style="color:{{ amb.color }}">{{ amb.level.upper() }} · {{ amb.score }}</span>
+        </div>
+        <div class="ab-name">{{ amb.patient_name }}, {{ amb.age }}y · {{ amb.complaint }}</div>
+        <div class="ab-assign">🛏 {{ amb.pre_assigned_bed or 'TBD' }} · 👨‍⚕️ {{ amb.pre_assigned_doc }} · 🏥 {{ amb.hospital.short }}</div>
+      </div>
+      <div class="ab-eta-wrap">
+        <div class="ab-eta-n">{{ amb.eta_mins }}</div>
+        <div class="ab-eta-l">min</div>
+      </div>
+      <a href="/ambulance/arrived/{{ amb.id }}" class="ab-arr-btn">ARRIVED</a>
+    </div>
+    {% endfor %}
+
+    {% if not incoming %}
+    <div class="no-incoming">no ambulances en route · <a href="/ambulance">dispatch one →</a></div>
+    {% endif %}
+  </div>
+
+  <!-- MAIN -->
+  <main class="dash-main">
+
+    <!-- TOP BAR -->
+    <div class="dash-topbar">
+      <div class="tb-title">
+        emergency queue
+        <span class="tb-live"><span class="pulse-dot"></span>live</span>
+      </div>
+
+      <div class="filter-row">
+        <button class="fpill active" onclick="setFilter('all',this)">all</button>
+        <button class="fpill" onclick="setFilter('waiting',this)">waiting</button>
+        <button class="fpill" onclick="setFilter('in care',this)">in care</button>
+        <button class="fpill" onclick="setFilter('discharged',this)">discharged</button>
+      </div>
+    </div>
+
+    <!-- QUEUE -->
+    <div class="queue-area" id="queueArea">
+      {% for p in patients %}
+      {% if p.status != 'discharged' %}
+      <div class="pcard lvl-{{ p.level }}" data-status="{{ p.status }}">
+
+        <div class="pc-left">
+          <div class="pc-pos">{{ '#' + p.queue_pos|string if p.status == 'waiting' else '✓' }}</div>
+        </div>
+
+        <div class="pc-body">
+
+          <div class="pc-header">
+            <div class="pc-namerow">
+              <span class="pc-name">{{ p.name }}</span>
+              <span class="pc-age">{{ p.age }}y</span>
+              <span class="pc-lvl-tag lvl-{{ p.level }}">{{ p.level }}</span>
+              <span class="pc-status-tag st-{{ p.status.replace(' ','-') }}">{{ p.status }}</span>
+              {% if p.trend == 'getting worse' %}
+              <span class="trend-badge worse">↑ worsening</span>
+              {% elif p.trend == 'improving' %}
+              <span class="trend-badge better">↓ improving</span>
+              {% endif %}
+            </div>
+            <div class="pc-complaint">{{ p.complaint or '—' }}</div>
+          </div>
+
+          <!-- vitals -->
+          <div class="pc-vitals">
+            <div class="v {{ 'v-bad' if p.hr > 120 else 'v-warn' if p.hr > 100 else '' }}">
+              <span class="v-val">{{ p.hr|int }}</span>
+              <span class="v-lbl">HR</span>
+            </div>
+            <div class="v {{ 'v-bad' if p.spo2 < 88 else 'v-warn' if p.spo2 < 94 else '' }}">
+              <span class="v-val">{{ p.spo2|int }}%</span>
+              <span class="v-lbl">SpO2</span>
+            </div>
+            <div class="v {{ 'v-bad' if p.bp < 90 else 'v-warn' if p.bp < 100 else '' }}">
+              <span class="v-val">{{ p.bp|int }}</span>
+              <span class="v-lbl">BP</span>
+            </div>
+            <div class="v {{ 'v-bad' if p.rr > 30 else 'v-warn' if p.rr > 24 else '' }}">
+              <span class="v-val">{{ p.rr|int }}</span>
+              <span class="v-lbl">RR</span>
+            </div>
+            <div class="v {{ 'v-bad' if p.gcs <= 8 else 'v-warn' if p.gcs <= 12 else '' }}">
+              <span class="v-val">{{ p.gcs }}</span>
+              <span class="v-lbl">GCS</span>
+            </div>
+            <div class="v {{ 'v-bad' if p.temp > 40 else 'v-warn' if p.temp > 38.5 else '' }}">
+              <span class="v-val">{{ p.temp }}°</span>
+              <span class="v-lbl">temp</span>
+            </div>
+          </div>
+
+          <!-- flags -->
+          {% if p.flags %}
+          <div class="pc-flags">
+            {% for f in p.flags[:4] %}
+            <span class="flag">{{ f }}</span>
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          <!-- dx -->
+          {% if p.dx %}
+          <div class="pc-dx">
+            {% for d in p.dx %}
+            <span class="dx">🔬 {{ d }}</span>
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          <!-- survival window -->
+          <div class="survival-row">
+            <span class="sv-label">survival if treated:</span>
+            <div class="sv-pills">
+              <span class="sv-pill" style="color:#4a9">now: <strong>{{ p.survival.now }}%</strong></span>
+              <span class="sv-pill" style="color:#c9a227">+10min: <strong>{{ p.survival['10min'] }}%</strong></span>
+              <span class="sv-pill" style="color:#e87722">+30min: <strong>{{ p.survival['30min'] }}%</strong></span>
+              <span class="sv-pill" style="color:#e55">+60min: <strong>{{ p.survival['60min'] }}%</strong></span>
+            </div>
+            <span class="sv-loss">−{{ p.survival.loss_rate }}%/min</span>
+          </div>
+
+          <!-- treatment info -->
+          {% if p.status == 'in care' %}
+          <div class="treat-info">
+            <span>🛏 {{ p.bay }}</span>
+            <span>👨‍⚕️ {{ p.doctor }}</span>
+          </div>
+          {% endif %}
+
+          <!-- footer row -->
+          <div class="pc-footer">
+            <span class="wait-info">
+              arrived {{ p.arrival }} · waited {{ p.waited_mins }}min
+              {% if p.status == 'waiting' %}
+              · est. {{ p.wait_mins }}min more
+              {% endif %}
+            </span>
+
+            <!-- score bar -->
+            <div class="score-bar-wrap">
+              <div class="score-bar">
+                <div class="score-fill lvl-{{ p.level }}" style="width:{{ p.score }}%"></div>
+              </div>
+              <span class="score-num">{{ p.score }}</span>
+            </div>
+
+            <div class="pc-actions">
+              {% if p.status == 'waiting' %}
+              <a href="/treat/{{ p.id }}" class="act send">send to care</a>
+              {% elif p.status == 'in care' %}
+              <a href="/discharge/{{ p.id }}" class="act disch">discharge</a>
+              {% endif %}
+            </div>
+          </div>
+
+        </div><!-- /pc-body -->
+      </div><!-- /pcard -->
+      {% endif %}
+      {% endfor %}
+    </div><!-- /queue-area -->
+
+  </main>
+
+  <!-- RIGHT PANEL -->
+  <aside class="right-panel">
+
+    <!-- alerts -->
+    <div class="rp-section">
+      <div class="rp-title">what's happening</div>
+      <div class="alerts-feed" id="alertsFeed">
+        {% for a in alerts %}
+        <div class="af-item af-{{ a.level }}">
+          <span class="af-time">{{ a.time }}</span>
+          <span class="af-msg">{{ a.msg }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- bed map -->
+    <div class="rp-section">
+      <div class="rp-title">bed map</div>
+      <div class="bed-map">
+        {% for ward in wards %}
+        <div class="ward-row">
+          <span class="ward-name">{{ ward }}</span>
+          <div class="ward-beds">
+            {% for b in beds if b.ward == ward %}
+            <div class="bed-cell {{ b.status }}" title="{{ b.number }} — {{ b.patient or 'free' }}">
+              {{ b.number[-1] }}
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+        <div class="bed-legend">
+          <span><span class="bl-dot free"></span>free</span>
+          <span><span class="bl-dot occupied"></span>occupied</span>
+          <span><span class="bl-dot cleaning"></span>cleaning</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- add medicine reminder -->
+    <div class="rp-section">
+      <div class="rp-title">add med reminder</div>
+      <form action="/add_med" method="post" class="med-form">
+        <input type="text"   name="patient_name" placeholder="patient name" required/>
+        <input type="text"   name="medicine"     placeholder="medicine + dose" required/>
+        <input type="number" name="interval_hrs" placeholder="every X hours" value="8"/>
+        <input type="text"   name="note"         placeholder="note (optional)"/>
+        <button type="submit">add reminder</button>
+      </form>
+
+      <!-- existing meds -->
+      {% if meds %}
+      <div class="med-list">
+        {% for m in meds %}
+        <div class="med-item">
+          <span class="med-name">{{ m.medicine }}</span>
+          <span class="med-patient">{{ m.patient_name }}</span>
+          <span class="med-note">{{ m.note }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- wait trend chart -->
+    <div class="rp-section">
+      <div class="rp-title">queue trend</div>
+      <svg id="trendSvg" width="100%" height="80"></svg>
+    </div>
+
+  </aside>
+
+  <script>
+    // clock
+    setInterval(() => {
+      document.getElementById('sb-clock').textContent =
+        new Date().toLocaleTimeString('en-US', {hour12: false});
+    }, 1000);
+
+    // filter
+    let curFilter = 'all';
+    function setFilter(f, el) {
+      curFilter = f;
+      document.querySelectorAll('.fpill').forEach(p => p.classList.remove('active'));
+      el.classList.add('active');
+      document.querySelectorAll('.pcard').forEach(card => {
+        const st = card.dataset.status;
+        const show = f === 'all' ? st !== 'discharged' : st === f;
+        card.style.display = show ? 'flex' : 'none';
+      });
+    }
+
+    // sparkline
+    let sparkData = [{{ wait_log | map(attribute='n') | list | join(',') or '0' }}];
+    function drawSpark(data) {
+      const svg = document.getElementById('trendSvg');
+      if (!svg || data.length < 2) return;
+      const W = svg.clientWidth || 220, H = 75;
+      const p = {t:8, r:10, b:16, l:22};
+      const iW = W-p.l-p.r, iH = H-p.t-p.b;
+      const maxV = Math.max(...data, 1);
+      const xS = i => p.l + (i/(data.length-1))*iW;
+      const yS = v => p.t + iH - (v/maxV)*iH;
+      const pts = data.map((v,i) => `${xS(i)},${yS(v)}`).join(' ');
+      const area = `${p.l},${p.t+iH} ` + pts + ` ${xS(data.length-1)},${p.t+iH}`;
+      svg.innerHTML = `
+        <defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#e07b54" stop-opacity="0.35"/>
+          <stop offset="100%" stop-color="#e07b54" stop-opacity="0.02"/>
+        </linearGradient></defs>
+        <polygon points="${area}" fill="url(#sg)"/>
+        <polyline points="${pts}" fill="none" stroke="#e07b54" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="${xS(data.length-1)}" cy="${yS(data[data.length-1])}" r="3" fill="#e07b54"/>
+        <text x="${p.l-3}" y="${yS(maxV)+3}" fill="#a0926e" font-size="8" text-anchor="end"
+          font-family="IBM Plex Mono,monospace">${maxV}</text>
+        <text x="${p.l-3}" y="${p.t+iH+4}" fill="#a0926e" font-size="8" text-anchor="end"
+          font-family="IBM Plex Mono,monospace">0</text>`;
+    }
+    drawSpark(sparkData);
+
+    // live polling
+    async function poll() {
+      try {
+        const r = await fetch('/api/live');
+        const d = await r.json();
+
+        // update stats
+        document.getElementById('sb-critical').textContent = d.stats.critical;
+        document.getElementById('sb-waiting').textContent  = d.stats.waiting;
+        document.getElementById('sb-incare').textContent   = d.stats.in_care;
+        if(document.getElementById('sb-incoming'))
+          document.getElementById('sb-incoming').textContent = d.stats.incoming || 0;
+        document.getElementById('bed-free').textContent    = d.bed_free;
+
+        // update alerts
+        const feed = document.getElementById('alertsFeed');
+        feed.innerHTML = d.alerts.map(a => `
+          <div class="af-item af-${a.level}">
+            <span class="af-time">${a.time}</span>
+            <span class="af-msg">${a.msg}</span>
+          </div>`).join('');
+
+        // med alerts
+        const mal = document.getElementById('med-alert-list');
+        if (d.med_alerts.length) {
+          mal.innerHTML = d.med_alerts.map(m => `<div class="med-alert-item">${m}</div>`).join('');
+        } else {
+          mal.innerHTML = '<div class="med-ok">✓ all meds on schedule</div>';
+        }
+
+        // spark
+        if (d.wait_log.length) {
+          sparkData = d.wait_log.map(x => x.n);
+          drawSpark(sparkData);
+        }
+      } catch(e) {}
+    }
+
+    poll();
+    setInterval(poll, 5000);
+    setFilter('all', document.querySelector('.fpill.active'));
+  </script>
+</body>
+</html>
